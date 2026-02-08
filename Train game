@@ -1,0 +1,303 @@
+leaderboard/
+ ├─ global/
+ └─ ID/
+{
+  "rules": {
+    ".read": true,
+    ".write": true
+  }
+}
+<script src="https://www.gstatic.com/firebasejs/8.10.0/firebase-auth.js"></script>
+<div id="login" class="screen">
+  <h3>Login</h3>
+  <button onclick="loginGoogle()">🔐 Login Google</button>
+  <button onclick="loginGuest()">👤 Play as Guest</button>
+</div>
+/* ========== AUTH ========== */
+let user = null;
+
+firebase.auth().onAuthStateChanged(u=>{
+  if(u){
+    user = u;
+    if(!localStorage.getItem("playerName")){
+      const name = u.displayName || "Guest-" + u.uid.slice(0,4);
+      localStorage.setItem("playerName", name);
+    }
+    show("menu");
+  }else{
+    show("login");
+  }
+});
+
+function loginGoogle(){
+  const provider = new firebase.auth.GoogleAuthProvider();
+  firebase.auth().signInWithPopup(provider);
+}
+
+function loginGuest(){
+  firebase.auth().signInAnonymously();
+}
+<select id="regionSelect" onchange="setRegion(this.value)">
+  <option value="global">🌍 Global</option>
+  <option value="ID">🇮🇩 Indonesia</option>
+</select>
+let region = localStorage.getItem("region") || "global";
+
+function setRegion(r){
+  region = r;
+  localStorage.setItem("region", r);
+}
+document.getElementById("regionSelect").value = region;
+function saveScore(){
+  const name = localStorage.getItem("playerName");
+  db.ref(`leaderboard/${region}`).push({
+    uid: user.uid,
+    name: name,
+    score: score,
+    level: level,
+    time: Date.now()
+  });
+}
+function showBoard(){
+  show("board");
+
+  db.ref(`leaderboard/${region}`)
+    .orderByChild("score")
+    .limitToLast(10)
+    .on("value", snap=>{
+      boardList.innerHTML="";
+      let arr=[];
+      snap.forEach(s=>arr.push(s.val()));
+      arr.reverse().forEach((e,i)=>{
+        boardList.innerHTML +=
+          `<div>
+            ${i+1}. <b>${e.name}</b>
+            — ${e.score} (Lv ${e.level})
+          </div>`;
+      });
+    });
+}
+1. Andi — Score 12.500 (Lv 8)
+2. Rina — Score 11.900 (Lv 7)
+<!-- PLAYER NAME -->
+<div id="nameScreen" class="screen">
+  <h3>Masukkan Nama Pemain</h3>
+  <input id="playerNameInput"
+         placeholder="Nama kamu"
+         maxlength="12"
+         style="padding:10px;font-size:16px;text-align:center">
+  <button onclick="saveName()">Start</button>
+</div>
+/* ================= PLAYER NAME ================= */
+let playerName = localStorage.getItem("playerName");
+
+function checkPlayerName(){
+  if(!playerName){
+    show("nameScreen");
+  }else{
+    show("menu");
+  }
+}
+
+function saveName(){
+  const input = document.getElementById("playerNameInput").value.trim();
+  if(input.length < 3){
+    alert("Nama minimal 3 karakter");
+    return;
+  }
+  playerName = input;
+  localStorage.setItem("playerName", playerName);
+  show("menu");
+}
+checkPlayerName();
+function saveScore(){
+  const ref = db.ref("leaderboard").push();
+  ref.set({
+    name: playerName,
+    score: score,
+    level: level,
+    time: Date.now()
+  });
+}
+arr.reverse().forEach((e,i)=>{
+  boardList.innerHTML +=
+    `<div>
+      ${i+1}. <b>${e.name}</b>
+      — Score ${e.score} (Lv ${e.level})
+    </div>`;
+});
+<button onclick="changeName()">✏️ Ganti Nama</button>
+function changeName(){
+  localStorage.removeItem("playerName");
+  playerName = null;
+  checkPlayerName();
+}
+{
+  "rules": {
+    ".read": true,
+    ".write": true
+  }
+}
+const firebaseConfig = {
+  apiKey: "YOUR_KEY",
+  authDomain: "YOUR_APP.firebaseapp.com",
+  databaseURL: "https://YOUR_APP.firebaseio.com",
+  projectId: "YOUR_APP"
+};
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Steam Train Tycoon – FINAL</title>
+
+<!-- Firebase -->
+<script src="https://www.gstatic.com/firebasejs/8.10.0/firebase-app.js"></script>
+<script src="https://www.gstatic.com/firebasejs/8.10.0/firebase-database.js"></script>
+
+<style>
+body{
+  margin:0;background:#020617;
+  display:flex;justify-content:center;align-items:center;
+  height:100vh;font-family:Arial;color:white
+}
+#app{
+  width:360px;height:640px;
+  border-radius:16px;overflow:hidden;
+  background:#020617;position:relative
+}
+.screen{
+  position:absolute;inset:0;
+  display:flex;flex-direction:column;
+  justify-content:center;align-items:center;
+  opacity:0;pointer-events:none;
+  transition:.4s
+}
+.screen.active{opacity:1;pointer-events:auto}
+button{
+  padding:12px 22px;margin:6px;
+  font-size:16px;border:none;
+  border-radius:10px;
+  background:#22c55e;color:#022c22
+}
+#hud{
+  position:absolute;top:10px;left:10px;font-size:13px
+}
+.track{
+  position:absolute;bottom:0;width:100%;height:70%;
+  background:linear-gradient(#334155,#020617)
+}
+.train{
+  position:absolute;bottom:120px;left:135px;
+  width:90px;height:120px;
+  background:#166534;border-radius:40px
+}
+.station{
+  position:absolute;top:-80px;width:100%;height:70px;
+  background:#475569;text-align:center;line-height:70px
+}
+</style>
+</head>
+
+<body>
+<div id="app">
+
+<!-- MENU -->
+<div id="menu" class="screen active">
+  <h2>🚂 Steam Train Tycoon</h2>
+  <button onclick="startGame()">▶ Play</button>
+  <button onclick="showBoard()">🏆 Leaderboard</button>
+</div>
+
+<!-- GAME -->
+<div id="game" class="screen">
+  <div id="hud"></div>
+  <div class="track"></div>
+  <div class="train" id="train"></div>
+  <button onclick="endGame()" style="position:absolute;bottom:10px">Finish</button>
+</div>
+
+<!-- LEADERBOARD -->
+<div id="board" class="screen">
+  <h3>🏆 Global Leaderboard</h3>
+  <div id="boardList"></div>
+  <button onclick="show('menu')">⬅ Back</button>
+</div>
+
+</div>
+
+<script>
+/* ================= FIREBASE ================= */
+const firebaseConfig = {
+  apiKey: "YOUR_KEY",
+  authDomain: "YOUR_APP.firebaseapp.com",
+  databaseURL: "https://YOUR_APP.firebaseio.com",
+  projectId: "YOUR_APP"
+};
+firebase.initializeApp(firebaseConfig);
+const db = firebase.database();
+
+/* ================= GAME STATE ================= */
+let score=0,level=1,speed=2,accuracy=1;
+let running=false;
+const hud=document.getElementById("hud");
+const train=document.getElementById("train");
+
+/* ================= AI DIFFICULTY ================= */
+function updateDifficulty(){
+  speed = 2 + level*0.4 + accuracy;
+}
+
+/* ================= GAME LOOP ================= */
+function loop(){
+  if(!running) return;
+  score += Math.floor(speed*5);
+  accuracy = Math.random()*0.4+0.6;
+  updateDifficulty();
+  hud.textContent=`Score:${score} Lv:${level} Speed:${speed.toFixed(1)}`;
+  requestAnimationFrame(loop);
+}
+
+/* ================= GAME FLOW ================= */
+function startGame(){
+  score=0;level=1;speed=2;
+  running=true;
+  show("game");
+  loop();
+}
+function endGame(){
+  running=false;
+  saveScore();
+  show("menu");
+}
+
+/* ================= LEADERBOARD ================= */
+function saveScore(){
+  const ref=db.ref("leaderboard").push();
+  ref.set({score,level,time:Date.now()});
+}
+function showBoard(){
+  show("board");
+  db.ref("leaderboard")
+    .orderByChild("score")
+    .limitToLast(10)
+    .on("value",snap=>{
+      boardList.innerHTML="";
+      let arr=[];
+      snap.forEach(s=>arr.push(s.val()));
+      arr.reverse().forEach((e,i)=>{
+        boardList.innerHTML+=
+          `<div>${i+1}. Score ${e.score} (Lv ${e.level})</div>`;
+      });
+    });
+}
+
+/* ================= UI ================= */
+function show(id){
+  document.querySelectorAll(".screen")
+    .forEach(s=>s.classList.remove("active"));
+  document.getElementById(id).classList.add("active");
+}
+</script>
+</body>
+</html>
